@@ -1,6 +1,6 @@
 ---
 name: appwrite-backend
-description: Appwrite SDK development, self-hosting, and MCP-only agent operations, including production migrations, destructive account/data erasure, and MCP server wiring for Claude and Codex.
+description: Appwrite SDK development, self-hosting, and MCP-only agent operations, including production migrations, destructive account/data erasure, and MCP server wiring for Claude, Codex and Antigravity.
 license: MIT
 metadata:
   author: sgaabdu4
