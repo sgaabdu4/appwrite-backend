@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, relative } from 'node:path';
+import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import test from 'node:test';
 import { folders, referenceBytes, split, sync } from './sync_official.mjs';
@@ -126,4 +126,30 @@ test('each embedded folder records its source and license, and no folder holds a
       assert.ok(statSync(join(folder, file)).size <= referenceBytes, `${name}/${file} is over ${referenceBytes} bytes`);
     }
   }
+});
+
+const routed = (text) => {
+  const linked = [...text.matchAll(/\]\((references\/official\/[^)#\s/]+)[^)]*\)/gu)].map((match) => match[1]);
+  const row = text.match(/`references\/official\/appwrite-<language>\/guide\.md`: ([a-z, ]+);/u);
+  const languages = row ? row[1].split(', ').map((language) => `references/official/appwrite-${language}`) : [];
+  return [...new Set([...linked, ...languages])].sort();
+};
+
+test('each official row names its folders and the differences ours keeps, and each link resolves', () => {
+  const skill = new URL('../skills/appwrite-backend/', import.meta.url);
+  const text = readFileSync(new URL('SKILL.md', skill), 'utf8');
+  const route = text.split('## Route')[1].split('\n## ')[0];
+  const embedded = folders().map((folder) => `references/official/${folder.split(/[\\/]/u).at(-1)}`);
+  assert.deepEqual(routed(route), embedded);
+  const officialRows = route.split('\n').filter((row) => routed(row).length);
+  assert.ok(officialRows.length && officialRows.every((row) => row.includes('; ours: ')), officialRows.join('\n'));
+  assert.doesNotMatch(route, /wins on conflict/u);
+  for (const match of text.matchAll(/\]\((references\/[^)#\s]+)[^)]*\)/gu)) {
+    assert.ok(existsSync(new URL(match[1], skill)), `${match[1]} is missing`);
+  }
+  assert.deepEqual(routed('[x](references/official/appwrite-cli/guide.md#flags)'), ['references/official/appwrite-cli']);
+  assert.deepEqual(routed('`references/official/appwrite-<language>/guide.md`: go, rust;'), [
+    'references/official/appwrite-go',
+    'references/official/appwrite-rust',
+  ]);
 });
