@@ -328,3 +328,21 @@ test('documentation lookup prefers the key-free Appwrite feed', async () => {
   assert.match(mcp, /`403`; send an identifying User-Agent/u);
   assert.match(mcp, /demote `blog\/` below guides/u);
 });
+
+test('rules judged against the official guides keep their own copy', async () => {
+  const [query, auth] = await Promise.all([text('references/query-optimization.md'), text('references/authentication.md')]);
+  assert.match(query, /TypeScript object parameters, Python keyword arguments, Dart named parameters/u);
+  assert.match(query, /Positional only when matching existing code or on explicit request/u);
+  assert.match(query, /in one `listRows` call/u);
+  assert.match(query, /`29\.0\.0` does not/u);
+  assert.match(
+    auth,
+    /a reusable admin client for session creation, and a per-request session client via `setSession\(\.\.\.\)` — never shared/u,
+  );
+  assert.match(auth, /only from API-key requests/u);
+  assert.doesNotMatch(auth, /sessionClient\.setForwardedUserAgent|session_client\.set_forwarded_user_agent/u);
+  const differences = await text('references/official-differences.md');
+  for (const topic of ['Appwrite Zero', '`--show-secrets`', 'Agent operations on a live project', 'CI schema push']) {
+    assert.ok(differences.includes(`| ${topic}`), topic);
+  }
+});
