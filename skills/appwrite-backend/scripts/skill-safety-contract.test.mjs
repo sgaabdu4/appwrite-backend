@@ -274,7 +274,7 @@ test('SKILL remains a bounded router', async () => {
 
 test('every reference has exactly one router row and no orphans', async () => {
   const skill = await text('SKILL.md');
-  const files = (await readdir(new URL('references/', root))).sort();
+  const files = (await readdir(new URL('references/', root))).filter((file) => file !== 'official').sort();
   const linked = [...skill.matchAll(/\(references\/([a-z0-9-]+\.md)\)/gu)].map((m) => m[1]);
   assert.deepEqual([...new Set(linked)].sort(), files, 'SKILL.md must link every reference and only existing references');
 });

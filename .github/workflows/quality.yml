@@ -27,8 +27,8 @@ jobs:
         with:
           bun-version: latest
       - name: Skill script format
-        run: bunx @biomejs/biome@2.6.9 check --vcs-enabled=false --linter-enabled=false --assist-enabled=false --indent-style=space --line-width=140 --javascript-formatter-quote-style=single skills/appwrite-backend/scripts
+        run: bunx @biomejs/biome@2.6.9 check --vcs-enabled=false --linter-enabled=false --assist-enabled=false --indent-style=space --line-width=140 --javascript-formatter-quote-style=single skills/appwrite-backend/scripts skills/appwrite-backend/references/official tool
       - name: Skill contracts
-        run: bun test ./skills/appwrite-backend/scripts/appwrite-query-contract.test.mjs ./skills/appwrite-backend/scripts/skill-safety-contract.test.mjs
+        run: bun test ./skills/appwrite-backend/scripts/appwrite-query-contract.test.mjs ./skills/appwrite-backend/scripts/skill-safety-contract.test.mjs ./tool/sync_official.test.mjs
       - name: Plain skill content only
         run: bash tool/check_no_hard_eng.sh

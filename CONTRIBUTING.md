@@ -40,6 +40,7 @@ Thanks for contributing! Guidelines below.
 - `skills/appwrite-backend/SKILL.md` - Main skill file (overview, critical rules, quick ref)
 - `skills/appwrite-backend/references/` - Detailed topic docs
 - `README.md` - GitHub-facing docs
+- `skills/appwrite-backend/references/official/` - Appwrite's official skills, copied by `node tool/sync_official.mjs` from the commit in each `SOURCE.json` (`--bump` moves to the upstream head); never edit by hand
 
 ### Commit Messages
 
