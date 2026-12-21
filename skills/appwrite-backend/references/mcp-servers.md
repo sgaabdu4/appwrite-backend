@@ -61,7 +61,7 @@ Prerequisite = `uv` installed (`uvx` on PATH) + API key with the scopes every in
 #!/usr/bin/env bash
 set -euo pipefail
 
-repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+repo_root="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 env_file="${APPWRITE_ENV_FILE:-$repo_root/.env.appwrite.local}"
 
 [[ -f "$env_file" ]] || { echo "appwrite-mcp: missing $env_file" >&2; exit 1; }
