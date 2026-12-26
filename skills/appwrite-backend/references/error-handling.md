@@ -142,18 +142,18 @@ final client = Client()
 | 429  | Rate limited | Backoff                                                                                                      |
 | 500  | Server error | Idempotent read → retry via [coordinator](#client-request-coordination); write → reconcile before any repeat |
 
-### 409 `row_already_exists`
+### 409 row conflict
 
-One type + message covers two causes, and the message always names the
-**requested** row ID, never the row that actually conflicts.
+| Cause                  | `type`, Appwrite `2.0.0` and later   | `type`, Appwrite `1.9.x` and earlier |
+| ---------------------- | ------------------------------------ | ------------------------------------ |
+| Primary-key collision  | `row_already_exists`                 | `row_already_exists`                 |
+| Unique-index violation | `row_unique_constraint_violation`    | `row_already_exists`                 |
 
-| Cause                  | Named ID exists?                     |
-| ---------------------- | ------------------------------------ |
-| Primary-key collision  | yes                                  |
-| Unique-index violation | no — the named ID exists in no table |
+- Documents API (legacy) → `document_already_exists` + `document_unique_constraint_violation`.
+- Handler + its test = match both types, or `code == 409`; a fake that returns only `row_already_exists` hides the miss.
+- `1.9.x` and earlier: one type + message covers both causes, and the message names the **requested** row ID, never the row that conflicts. Named ID absent everywhere = unique-index violation, not an impossible error.
 
-Named ID absent everywhere = unique-index violation, not an impossible error.
-Diagnosis:
+Unique-index violation → diagnosis:
 
 1. List the target table's indexes through the MCP catalog ([mcp-servers.md](mcp-servers.md)) → every `unique` index.
 2. Query by that index's exact column tuple → the retained conflicting row.
@@ -182,7 +182,7 @@ Python fields are available as `e.message`, `e.code`, `e.type`, and
 - TypeScript boundary classification = numeric `code` + present `type` or `response`.
 - `constructor.name === 'AppwriteException'` is forbidden; production bundling can rename the class and misroute Appwrite `4xx` errors to generic `500`.
 
-Classify at the owning boundary → rethrow. `409` → [409 diagnosis](#409-row_already_exists) before any repeat; create → `updateRow` = forbidden. `429` → [shared coordinator](#client-request-coordination); local sleep + continue = forbidden.
+Classify at the owning boundary → rethrow. `409` → [409 diagnosis](#409-row-conflict) before any repeat; create → `updateRow` = forbidden. `429` → [shared coordinator](#client-request-coordination); local sleep + continue = forbidden.
 
 ```dart
 // Dart
