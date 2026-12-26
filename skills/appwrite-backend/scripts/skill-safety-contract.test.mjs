@@ -8,8 +8,7 @@ const text = (path) => readFile(new URL(path, root), 'utf8');
 test('agent operations route exclusively through MCP while application SDK guidance remains', async () => {
   const [skill, mcp] = await Promise.all([text('SKILL.md'), text('references/mcp-servers.md')]);
   assert.match(skill, /Any agent operation against Appwrite[\s\S]*mcp-servers\.md/u);
-  assert.match(skill, /MCP for agent operations; official SDKs for application code/u);
-  assert.match(skill, /no direct SDK, HTTP, or command-line fallback for agent operations/u);
+  assert.match(skill, /through \[MCP\]\(references\/mcp-servers\.md\) only\.[^\n]*never replaced by the CLI, an SDK script or HTTP/u);
   assert.match(mcp, /appwrite_get_context[\s\S]*appwrite_search_tools[\s\S]*appwrite_call_tool/u);
   assert.match(mcp, /Context mismatch or unknown target = stop/u);
   assert.match(mcp, /top-level `project_id` or `organization_id`/u);
@@ -60,7 +59,7 @@ test('API keys use TablesDB scopes and MCP writes use the write runner', async (
   assert.match(mcp, /include `databases\.read` even when every intended call writes/u);
   assert.match(mcp, /`appwrite_call_write_tool` for every other tool/u);
   assert.match(mcp, /appwrite_call_write_tool \+ confirm_write=true/u);
-  assert.match(skill, /agents never run the Appwrite CLI/u);
+  assert.match(skill, /The CLI is for CI jobs that push tables/u);
 });
 
 test('CI schema push is serialized and blocks unapproved deletion', async () => {
@@ -75,9 +74,8 @@ test('CI schema push is serialized and blocks unapproved deletion', async () => 
 
 test('release-matched SDK pins require call-shape migration proof', async () => {
   const [skill, selfHosting] = await Promise.all([text('SKILL.md'), text('references/self-hosting.md')]);
-  assert.match(skill, /Compatible with `1\.9\.x`[^\n]*does not mean release-matched/u);
-  assert.match(skill, /audit every intervening breaking change/u);
-  assert.match(skill, /real SDK calls against the candidate/u);
+  assert.match(skill, /compatible with `1\.9\.x`[^\n]*is not enough/u);
+  assert.match(skill, /read each breaking change[^\n]*run the repository's own calls against it/u);
   assert.match(selfHosting, /Python `16\.0\.0\+`[^\n]*typed Pydantic models/u);
   assert.match(selfHosting, /requirements-only upgrade leaves `result\["total"\]` \+/u);
   assert.match(selfHosting, /exact isolated dependency resolution/u);
@@ -141,17 +139,14 @@ test('numeric schema distinguishes 32-bit integer from 64-bit bigint', async () 
 
 test('retryable creates preallocate and reuse an SDK resource ID', async () => {
   const skill = await text('SKILL.md');
-  assert.match(skill, /call `ID\.unique\(\)` before the first attempt/u);
-  assert.match(skill, /persist the returned ID in the durable draft\/intent/u);
-  assert.match(skill, /reuse that exact ID for every retry\/reconciliation/u);
-  assert.match(skill, /identity remains in indexed columns/u);
-  assert.match(skill, /never derive resource IDs/u);
+  assert.match(skill, /`ID\.unique\(\)` once before the first try, saved, and used again on each retry/u);
+  assert.match(skill, /Never an ID from a name, time or hash/u);
 });
 
 test('client recovery is coordinated and partial sync reports once', async () => {
   const [skill, errors] = await Promise.all([text('SKILL.md'), text('references/error-handling.md')]);
-  assert.match(skill, /one endpoint\/project-scoped coordinator/u);
-  assert.match(skill, /never advance a sync checkpoint after partial failure/u);
+  assert.match(skill, /One place for each project sends all requests/u);
+  assert.match(skill, /A sync mark moves only after full success/u);
   assert.match(errors, /Foreground actions \+ background sync \+ authentication cleanup/u);
   assert.match(errors, /one shared cooldown/u);
   assert.match(errors, /code == null \|\| code == 0/u);
@@ -220,10 +215,8 @@ test('destructive erasure is schema-closed, post-commit-proven, and retry-conver
 
 test('bulk owner matches current Appwrite atomicity and budgeting contracts', async () => {
   const [skill, bulk, limits] = await Promise.all([text('SKILL.md'), text('references/bulk-operations.md'), text('references/limits.md')]);
-  assert.match(skill, /Preserve write intent before optimizing/u);
-  assert.match(skill, /update-only work never routes through `upsertRow`\/`upsertRows`/u);
-  assert.match(skill, /pre-read, existence check, or full payload/u);
-  assert.match(skill, /heterogeneous per-row updates → `createOperations` with `action: update`/u);
+  assert.match(skill, /update never goes through `upsertRow` or `upsertRows`/u);
+  assert.match(skill, /different ones for each row → `createOperations` with `action: update`/u);
   assert.match(bulk, /server SDK only/u);
   assert.match(bulk, /one bulk request is all-or-nothing/u);
   assert.match(bulk, /`createRows` \+ `updateRows` \+ `upsertRows` \+ `deleteRows`/u);
@@ -255,11 +248,8 @@ test('bulk owner matches current Appwrite atomicity and budgeting contracts', as
 
 test('collection writes must choose batching before implementation', async () => {
   const [skill, bulk] = await Promise.all([text('SKILL.md'), text('references/bulk-operations.md')]);
-  assert.match(skill, /Batch collection writes before coding/u);
-  assert.match(skill, /target count can exceed one or is data-dependent/u);
-  assert.match(skill, /Compatible server bulk method exists → per-row write loop is forbidden/u);
-  assert.match(skill, /Bulk is unsupported → complete operation budget/u);
-  assert.match(skill, /never split one atomic invariant across committed batches/u);
+  assert.match(skill, /More than one row to write[^\n]*a bulk method, planned before the code/u);
+  assert.match(skill, /never split over two commits/u);
   assert.match(bulk, /Before implementation = inventory every row mutation/u);
   assert.match(bulk, /Compatible server bulk method exists → use it/u);
   assert.match(bulk, /Row-loop fallback = bulk unsupported/u);
@@ -268,7 +258,7 @@ test('collection writes must choose batching before implementation', async () =>
 
 test('SKILL remains a bounded router', async () => {
   const skill = await text('SKILL.md');
-  assert.ok(skill.split('\n').length <= 220);
+  assert.ok(Buffer.byteLength(skill) <= 8000);
   assert.match(skill, /production-migrations\.md/u);
 });
 

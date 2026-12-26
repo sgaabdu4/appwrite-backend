@@ -145,7 +145,7 @@ Appwrite API limits apply.
 
 ## SDK Usage
 
-Send GraphQL through the official SDK `Graphql` service. Raw Appwrite HTTP follows [SKILL.md](../SKILL.md) invariant 1.
+Send GraphQL through the official SDK `Graphql` service. Raw Appwrite HTTP follows [SKILL.md](../SKILL.md).
 
 ---
 

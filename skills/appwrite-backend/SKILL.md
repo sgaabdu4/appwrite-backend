@@ -4,8 +4,7 @@ description: Appwrite SDK development, self-hosting, and MCP-only agent operatio
 license: MIT
 metadata:
   author: sgaabdu4
-  version: "2.2.0"
-  tags: appwrite, backend, baas, dart, python, typescript
+  version: "3.0.0"
 ---
 
 # Appwrite Development
@@ -47,34 +46,19 @@ Load the owner before acting. Unlisted detail = read the owner, never infer.
 | Self-hosted install, config, security, scaling, SDK version pins | [self-hosting](references/self-hosting.md) |
 | Self-hosted backup, restore, upgrade, data-loss incident | [self-hosting-ops](references/self-hosting-ops.md) |
 | Health check, queue depth, uptime monitoring | [health](references/health.md) |
-| SDK code in one language | `references/official/appwrite-<language>/guide.md`: typescript, dart, python, kotlin, swift, go, php, ruby, rust, dotnet; ours: exact pins, cursor pages, `Query.select`, bulk writes, [all differences](references/official-differences.md); agent operations only via MCP (Invariant 1), never the CLI or Zero (safety) |
-| Appwrite CLI in a CI job | [official](references/official/appwrite-cli/guide.md); ours: pinned CLI, table pushes only, deletion preflight per [schema-management](references/schema-management.md); agents never run the CLI (safety) |
+| SDK code in one language | `references/official/appwrite-<language>/guide.md`: typescript, dart, python, kotlin, swift, go, php, ruby, rust, dotnet; ours: [all differences](references/official-differences.md), [call style](references/query-optimization.md#sdk-call-style) |
+| Appwrite CLI in a CI job | [official](references/official/appwrite-cli/guide.md); ours: [schema-management](references/schema-management.md) |
 
-## Invariants
+## Always
 
-1. **MCP for agent operations; official SDKs for application code** — agent reads, mutations, deployments, and diagnosis use [mcp-servers](references/mcp-servers.md). Missing MCP capability → report the gap; no direct SDK, HTTP, or command-line fallback for agent operations; agents never run the Appwrite CLI. Separate from agent operations, a repository's CI job may push tables ([schema-management](references/schema-management.md)); it is never a workaround for an MCP gap. Application code uses official SDKs; raw Appwrite HTTP (`fetch`, `requests`, `dio`, `package:http`, `curl`) requires a missing SDK endpoint or an isolated, tested `Client.call` model-parsing workaround.
-2. **Pin SDKs by target and call shape** — Cloud: latest stable official SDK. Self-hosted: exact release-matched pins for the deployed server version (`2.x` or `1.9.x`) in [self-hosting](references/self-hosting.md). “Compatible with `1.9.x`” does not mean release-matched. Before changing a pin, audit every intervening breaking change and prove the repository's real SDK calls against the candidate; version resolution alone is insufficient. A verified repository SDK pin outranks a skill pin.
-3. **TablesDB, not the legacy `Databases` service** — its Collections/Documents API is deprecated since `1.8.0`. DocumentsDB and VectorsDB are separate services, not that legacy API.
-4. **Allocate Appwrite IDs once with `ID.unique()`** — retryable create: call `ID.unique()` before the first attempt → persist the returned ID in the durable draft/intent → reuse that exact ID for every retry/reconciliation. A fresh `ID.unique()` on retry creates a second resource. Business/natural identity remains in indexed columns; never derive resource IDs from names, timestamps, slugs, hashes, or custom generators.
-5. **Explicit ACL** — server SDK/Console create = empty resource ACL; client SDK create = creator read/update/delete. Pass explicit `Permission`/`Role` whenever ACL correctness matters.
-6. **Bind limits to the deployed target** — page size, bulk rows/request, transaction operations, and `Query.equal()` value cap come from the deployed server source/config, never from memory.
-7. **Choose execution mode by the required result** — response data → synchronous `createExecution` within its 30-second limit. Async background work → bounded status monitoring + source-of-truth reconciliation; execution polling/realtime cannot return the response body or headers. Long-running results need an authorized durable result read. Report destructive failure only after reconciliation proves the entity still exists. Consume synchronous responses directly; ambiguous status/`404` → reconcile before retrying. Use [functions-advanced](references/functions-advanced.md).
-8. **Prove destructive scope** — schema/access contraction requires complete live inventory + exact approved resource IDs + backup/recovery proof. Missing fields, incomplete pagination, or unknown access effects fail closed. Use [production-migrations](references/production-migrations.md).
-9. **Stage production migrations** — additive expand → type-aware resumable backfill → compatible deployment → contract/read-back → consumer activation. Partial data/schema never activates downstream code.
-10. **Preserve write intent before optimizing** — update-only work never routes through `upsertRow`/`upsertRows`; a pre-read, existence check, or full payload does not remove create-on-missing semantics. Same patch across rows → `updateRows`; heterogeneous per-row updates → `createOperations` with `action: update` inside the verified transaction budget, or redesign. Transaction pressure never authorizes upsert. Use [bulk-operations](references/bulk-operations.md).
-11. **Batch collection writes before coding** — target count can exceed one or is data-dependent → inventory the full mutation set + deployed limits before implementation. Compatible server bulk method exists → per-row write loop is forbidden. Bulk is unsupported → complete operation budget + atomic late-failure proof required. Full plan over cap → redesign or resumable fixed-point workflow; never split one atomic invariant across committed batches. Use [bulk-operations](references/bulk-operations.md) + [transactions](references/transactions.md).
-12. **Preserve failure causality** — cleanup, compensation, or rollback failure never replaces the primary exception. Retain both errors + stack traces + execution/transaction IDs, report the operation failed, then reconcile the exact postcondition. Use [transactions](references/transactions.md).
-13. **Coordinate client demand and uncertain outcomes** — one endpoint/project-scoped coordinator owns foreground, sync, auth, and retry traffic. Bound concurrency; share 429/transport cooldowns; classify code-zero network failures; retry reads within one deadline; reconcile writes/transactions before any repeat; report one incident per failed operation; and never advance a sync checkpoint after partial failure. Use [error-handling](references/error-handling.md).
-
-## SDK Routing
-
-| Runtime | Package |
-|---|---|
-| Web TypeScript/JavaScript/React | `appwrite` |
-| Node.js/Deno/TypeScript SSR/Functions | `node-appwrite` |
-| Flutter client | `appwrite` |
-| Dart server/Functions | `dart_appwrite` |
-| Python server/Functions | `appwrite` |
-
-- Call style → [query-optimization](references/query-optimization.md#sdk-call-style); SSR clients → [authentication](references/authentication.md).
-- Cloud project endpoint = `https://<REGION>.cloud.appwrite.io/v1`.
+- An agent reads, changes and deploys through [MCP](references/mcp-servers.md) only. A missing right or tool is reported, never replaced by the CLI, an SDK script or HTTP. The CLI is for CI jobs that push tables.
+- Raw HTTP only for an endpoint that the SDK lacks; `Client.call` only as a tested way round a parsing fault.
+- Code uses the official SDK: `appwrite` (web, Flutter), `node-appwrite` (Node, Deno, SSR, functions), `dart_appwrite` (Dart server), `appwrite` (Python). Pins are exact: the latest stable release on Cloud, the one that matches the deployed release on self-hosted; "compatible with `1.9.x`" is not enough. Before a new pin read each breaking change between and run the repository's own calls against it. A pin that the repository has proved wins over this skill.
+- `TablesDB`, not `Databases`. Cloud endpoint of a project: `https://<REGION>.cloud.appwrite.io/v1`.
+- `ID.unique()` once before the first try, saved, and used again on each retry. Never an ID from a name, time or hash: such a value goes into an indexed column.
+- Name each `Permission` and `Role`: a server SDK gives none, a client SDK gives all to the creator.
+- Limits for pages, bulk rows, transactions and `Query.equal()` come from the deployed server, never from memory.
+- More than one row to write, or a number that the data decides → a bulk method, planned before the code. The same values → `updateRows`; different ones for each row → `createOperations` with `action: update`. What must hold as a whole is never split over two commits. An update never goes through `upsertRow` or `upsertRows`: they create what is missing, also after a read.
+- An answer that you need → a function call that waits (30 seconds at most). Longer work runs async and leaves its result in a row.
+- One place for each project sends all requests, limits how many run and waits after a `429`. After a timeout, `404` or a lost connection read the state before you repeat a write. A sync mark moves only after full success. A failed clean-up never hides the first error.
+- Before you delete or shrink a schema, stored data of a project or a right: the full live list, the exact approved IDs and a proved backup. Something missing → stop. Production data moves in steps: add, fill, deploy, check, switch, remove.
