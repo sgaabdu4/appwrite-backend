@@ -73,7 +73,7 @@ functions.[FUNCTION_ID].executions       # Function executions
 ```
 
 Async `createExecution` reconciliation subscribes here rather than polling
-`getExecution` — see Invariant 7 in [SKILL.md](../SKILL.md).
+`getExecution` — see [SKILL.md](../SKILL.md).
 
 ### Presences
 

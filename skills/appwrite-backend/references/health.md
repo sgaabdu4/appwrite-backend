@@ -18,7 +18,7 @@ Agent health reads → [mcp-servers.md](mcp-servers.md) catalog search. No healt
 | `node-appwrite`   | through `26.2.0`; removed in `27.0.0` |
 | Python `appwrite` | through `21.0.0`; removed in `22.0.0` |
 
-Release-matched `1.9.6` + `2.x` pins ([self-hosting.md](self-hosting.md)) lack `Health` → missing SDK endpoint under [SKILL.md](../SKILL.md) invariant 1; never downgrade a pin to regain it.
+Release-matched `1.9.6` + `2.x` pins ([self-hosting.md](self-hosting.md)) lack `Health` → missing SDK endpoint under [SKILL.md](../SKILL.md); never downgrade a pin to regain it.
 
 | Check                    | Route                                                           | Scope         |
 | ------------------------ | --------------------------------------------------------------- | ------------- |

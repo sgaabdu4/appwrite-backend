@@ -273,7 +273,7 @@ Export filtered data → CSV from Console.
 
 ## Schema Push in CI
 
-- A repository's GitHub Actions job may push tables with the Appwrite CLI; this approval covers tables only. Agents never run the CLI and never use this job to work around an MCP gap ([SKILL.md](../SKILL.md) invariant 1).
+- A repository's GitHub Actions job may push tables with the Appwrite CLI; this approval covers tables only. Agents never run the CLI and never use this job to work around an MCP gap ([SKILL.md](../SKILL.md)).
 - `appwrite.config.json` keeps TablesDB databases under `tablesDB` and tables under `tables` (each with `databaseId`, `columns`, `indexes`). Legacy `databases` + `collections` keys = the deprecated API; never add them.
 - A push is a live schema migration. The CLI deletes every remote database, table, column or index the file omits, some column changes delete and recreate the column (its data is lost), and `--force` accepts both. CLI `28.12.0`+ deletes only with `--prune` (CLI changelog; `official/appwrite-cli/guide.md` describes that behavior); the `28.10.0` pin does not have that guard. Before each push, compare the live schema (MCP reads) with the file; any deletion, omission, remote drift or retype is blocked until approved through [production-migrations](production-migrations.md) (invariants 8 + 9).
 - CI authenticates with an API key from a secret, never a signed-in account. The project comes from `appwrite.config.json` unless `APPWRITE_PROJECT_ID` or `APPWRITE_CONFIG_FILE` overrides it; the preflight reads the same endpoint, project and file the job pushes to.

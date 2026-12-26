@@ -3,7 +3,7 @@
 ## Architecture
 
 **Group functions by domain.** Each function own one domain — not one operation, not everything.
-Use official SDK packages only, pinned per [SKILL.md](../SKILL.md) invariant 2 and resolvable on the function runtime ([Language Choice](#language-choice)).
+Use official SDK packages only, pinned per [SKILL.md](../SKILL.md) and resolvable on the function runtime ([Language Choice](#language-choice)).
 
 ```
 ✅ api-users          — all user endpoints (CRUD, profile, settings)
