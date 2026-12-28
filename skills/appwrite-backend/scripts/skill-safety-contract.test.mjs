@@ -69,7 +69,7 @@ test('CI schema push is serialized and blocks unapproved deletion', async () => 
   assert.match(schema, /blocked until approved through \[production-migrations\]/u);
   assert.match(schema, /`cancel-in-progress: false`/u);
   assert.match(schema, /the preflight reads the same endpoint, project and file the job pushes to/u);
-  assert.match(schema, /appwrite-cli@28\.10\.0/u);
+  assert.match(schema, /appwrite-cli@29\.0\.1/u);
 });
 
 test('release-matched SDK pins require call-shape migration proof', async () => {
