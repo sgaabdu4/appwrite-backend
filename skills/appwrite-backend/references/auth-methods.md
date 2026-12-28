@@ -82,7 +82,7 @@ final result = await account.createOAuth2Token(
 // Redirect user to result.url
 
 // Step 2: In callback, exchange for session
-final session = await account.createSession(userId: userId, secret: secret);
+final session = await account.createSession(tokenId: tokenId, secret: secret);
 ```
 
 Pass `scopes: [...]` for provider-specific grants beyond the default profile scope.
@@ -103,8 +103,8 @@ final token = await account.createMagicURLToken(
     url: 'https://yourapp.com/auth/magic',
 );
 
-// Step 2: User clicks link → callback receives userId + secret
-final session = await account.createSession(userId: userId, secret: secret);
+// Step 2: User clicks link → callback receives tokenId + secret
+final session = await account.createSession(tokenId: tokenId, secret: secret);
 ```
 
 ---
@@ -119,7 +119,7 @@ final token = await account.createEmailToken(
     userId: ID.unique(), email: 'user@example.com');
 
 // Verify OTP
-await account.createSession(userId: token.userId, secret: '123456');
+await account.createSession(tokenId: token.$id, secret: '123456');
 ```
 
 ---
@@ -163,7 +163,7 @@ const token = await users.createToken({
 });
 
 // Client SDK — create session
-await account.createSession({ userId: token.userId, secret: token.secret });
+await account.createSession({ tokenId: token.$id, secret: token.secret });
 ```
 
 ---
